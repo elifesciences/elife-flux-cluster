@@ -6,5 +6,6 @@ resources:
 - monitoring.yaml
 - sciety-red.yaml
 - traefik-red.yaml
+- journal-reds.yaml
 - karpenter.yaml
 - daily.yaml
