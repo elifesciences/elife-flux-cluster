@@ -438,7 +438,7 @@ spec:
 
       # --- Saturation ---
       # Container metrics from the journal--prod namespace, summed over all containers of each
-      # Deployment. label_replace turns k8s_deployment_name into the same short "service" label as
+      # Deployment (or of each pod, for the "by pod" panels). label_replace turns k8s_deployment_name into the same short "service" label as
       # the Traefik panels (the api-gateway Deployment is "dataplane-api-gateway-<hash>-<hash>"),
       # and "and on (service)" keeps only the services selected by the "service" variable.
       # Ratios are against requests rather than limits, as only some containers set a memory limit.
@@ -625,6 +625,93 @@ spec:
                         "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
+      saturation-cpu-by-pod:
+        kind: Panel
+        spec:
+          display:
+            name: CPU usage by pod
+            description: CPU cores used by each pod, summed over its containers.
+          plugin:
+            kind: TimeSeriesChart
+            spec:
+              legend:
+                mode: list
+                position: bottom
+                showLegend: true
+              visual:
+                display: line
+                lineWidth: 1
+                areaOpacity: 0
+                connectNulls: true
+                palette:
+                  mode: categorical
+                stack: none
+              yAxis:
+                show: true
+                min: 0
+                format:
+                  unit: decimal
+                  decimalPlaces: 2
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: >-
+                      label_replace(
+                        sum by (k8s_deployment_name, k8s_pod_name) ({otel_metric_name="container.cpu.usage", k8s_namespace_name="journal--prod"}),
+                        "service", "$1", "k8s_deployment_name", "^(?:dataplane-)?(?:journal-)?(.+?)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"
+                      )
+                      and on (service)
+                      label_replace(
+                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[5m])),
+                        "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
+                      )
+                    seriesNameFormat: "{{k8s_pod_name}}"
+      saturation-memory-by-pod:
+        kind: Panel
+        spec:
+          display:
+            name: Memory usage by pod
+            description: Working set memory of each pod, summed over its containers.
+          plugin:
+            kind: TimeSeriesChart
+            spec:
+              legend:
+                mode: list
+                position: bottom
+                showLegend: true
+              visual:
+                display: line
+                lineWidth: 1
+                areaOpacity: 0
+                connectNulls: true
+                palette:
+                  mode: categorical
+                stack: none
+              yAxis:
+                show: true
+                min: 0
+                format:
+                  unit: bytes
+          queries:
+            - kind: TimeSeriesQuery
+              spec:
+                plugin:
+                  kind: PrometheusTimeSeriesQuery
+                  spec:
+                    query: >-
+                      label_replace(
+                        sum by (k8s_deployment_name, k8s_pod_name) ({otel_metric_name="container.memory.working_set", k8s_namespace_name="journal--prod"}),
+                        "service", "$1", "k8s_deployment_name", "^(?:dataplane-)?(?:journal-)?(.+?)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"
+                      )
+                      and on (service)
+                      label_replace(
+                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[5m])),
+                        "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
+                      )
+                    seriesNameFormat: "{{k8s_pod_name}}"
     layouts:
       - kind: Grid
         spec:
@@ -670,7 +757,9 @@ spec:
             collapse:
               open: true
           items:
-            - {x: 0, y: 0, width: 12, height: 8, content: {$ref: "#/spec/panels/saturation-cpu-by-service"}}
-            - {x: 12, y: 0, width: 12, height: 8, content: {$ref: "#/spec/panels/saturation-cpu-request-ratio-by-service"}}
-            - {x: 0, y: 8, width: 12, height: 8, content: {$ref: "#/spec/panels/saturation-memory-by-service"}}
-            - {x: 12, y: 8, width: 12, height: 8, content: {$ref: "#/spec/panels/saturation-memory-request-ratio-by-service"}}
+            - {x: 0, y: 0, width: 12, height: 8, content: {$ref: "#/spec/panels/saturation-cpu-request-ratio-by-service"}}
+            - {x: 12, y: 0, width: 12, height: 8, content: {$ref: "#/spec/panels/saturation-memory-request-ratio-by-service"}}
+            - {x: 0, y: 8, width: 12, height: 8, content: {$ref: "#/spec/panels/saturation-cpu-by-service"}}
+            - {x: 12, y: 8, width: 12, height: 8, content: {$ref: "#/spec/panels/saturation-memory-by-service"}}
+            - {x: 0, y: 16, width: 12, height: 8, content: {$ref: "#/spec/panels/saturation-cpu-by-pod"}}
+            - {x: 12, y: 16, width: 12, height: 8, content: {$ref: "#/spec/panels/saturation-memory-by-pod"}}
