@@ -34,7 +34,7 @@ spec:
           allowAllValue: false
           allowMultiple: false
           defaultValues:
-            - all
+            - All
           sort: none
           plugin:
             kind: StaticListVariable
