@@ -27,8 +27,6 @@ spec:
     - service
     - ingress
     - gateway-httproute
-    - gateway-tcproute
-    - gateway-udproute
     triggerLoopOnEvent: false
 
     # Configuration for Route53 DNS.
