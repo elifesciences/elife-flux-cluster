@@ -17,7 +17,7 @@ spec:
         usersFile: "{{ .auth }}"
   dataFrom:
   - extract:
-      key: epp/import-controller-api/basic-auth--prod
+      key: epp-team/import-controller-api/basic-auth--prod
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
