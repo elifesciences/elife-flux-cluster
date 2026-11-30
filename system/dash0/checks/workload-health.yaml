@@ -174,7 +174,7 @@ spec:
             # Only one of the workload name labels has a value. A label without a value prints "<no value>".
             # Dash0 does not accept summary templates longer than 255 characters.
             # Thus the summary does not show the Job name. Jobs with restarts are rare in this cluster.
-            summary: "{{ $labels.k8s_namespace_name }}/{{ with $labels.k8s_deployment_name }}{{ . }}{{ else }}{{ with $labels.k8s_statefulset_name }}{{ . }}{{ else }}{{ $labels.k8s_daemonset_name }}{{ end }}{{ end }} container {{ $labels.k8s_container_name }} is restarting"
+            summary: "{{ $labels.k8s_namespace_name }}/{{ with $labels.k8s_deployment_name }}{{ . }}{{ else }}{{ with $labels.k8s_statefulset_name }}{{ . }}{{ else }}{{ $labels.k8s_daemonset_name }}{{ end }}{{ end }} container {{ $labels.k8s_container_name }} is restarting a lot"
             description: >-
               The container restarted 3 or more times in the last hour, across all pods of
               this workload. Possible causes are OOM kills, failed probes and startup errors.
