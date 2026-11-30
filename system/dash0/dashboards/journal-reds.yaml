@@ -7,11 +7,16 @@
 # short "service" label for the legend.
 #
 # The "service" variable narrows the dashboard to one of the four services; its value is the
-# middle part of exported_service (or an alternation of all four for "All").
+# short service name (or an alternation of all four for "All"), spliced into regex matchers on
+# exported_service and on k8s_deployment_name. Dash0 does not anchor regex matchers, so they
+# carry explicit ^ and $.
 #
-# Per-service ratio panels only show services averaging at least "min_rate" req/s in the
-# last hour (default 0.01; downloads only gets ~0.07 req/s). Below that a single request
-# moves the ratio by several percent, which is just noise.
+# Range selectors use $__rate_interval so each data point covers its whole step; fixed ranges
+# shorter than the step skip data on long time ranges.
+#
+# Per-service ratio panels only show services averaging at least "min_rate" req/s over the same
+# interval as the ratio (default 0.01; downloads only gets ~0.07 req/s). Below that a single
+# request moves the ratio by several percent, which is just noise.
 apiVersion: perses.dev/v1alpha2
 kind: PersesDashboard
 metadata:
@@ -36,29 +41,29 @@ spec:
           # Dash0 matches defaultValues against an option's value, not its id or label;
           # keep this in sync with the "All" option below.
           defaultValues:
-            - "api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000"
+            - "api-gateway|cantaloupe|app|downloads"
           sort: none
           plugin:
             kind: StaticListVariable
             spec:
               values:
-                # value is spliced into the regex matcher
-                # exported_service=~"journal-prod-($service)@kubernetes"
+                # value is spliced into the regex matchers on exported_service (Traefik panels)
+                # and k8s_deployment_name (Saturation panels)
                 - id: all
                   label: All
-                  value: "api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000"
+                  value: "api-gateway|cantaloupe|app|downloads"
                 - id: api-gateway
                   label: api-gateway
-                  value: api-gateway-web-80
+                  value: api-gateway
                 - id: cantaloupe
                   label: cantaloupe
-                  value: cantaloupe-8080
+                  value: cantaloupe
                 - id: app
                   label: app
-                  value: journal-app-prod-public-80
+                  value: app
                 - id: downloads
                   label: downloads
-                  value: journal-downloads-web-3000
+                  value: downloads
       - kind: ListVariable
         spec:
           name: min_rate
@@ -66,7 +71,7 @@ spec:
             name: Min. request rate
             description: >-
               Per-service ratio panels hide services averaging fewer requests per second than
-              this over the last hour, as their ratios are dominated by single requests.
+              this over each data point's interval, as their ratios are dominated by single requests.
             hidden: false
           allowAllValue: false
           allowMultiple: false
@@ -111,7 +116,7 @@ spec:
                   kind: PrometheusTimeSeriesQuery
                   spec:
                     query: >-
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[$__range]))
+                      sum(rate(traefik_service_requests_total{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$"}[$__range]))
                     seriesNameFormat: Requests
       overview-errors:
         kind: Panel
@@ -133,9 +138,9 @@ spec:
                   kind: PrometheusTimeSeriesQuery
                   spec:
                     query: >-
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"5.."}[$__range]))
+                      sum(rate(traefik_service_requests_total{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$", code=~"5.."}[$__range]))
                       /
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[$__range]))
+                      sum(rate(traefik_service_requests_total{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$"}[$__range]))
                     seriesNameFormat: 5xx
       overview-slow:
         kind: Panel
@@ -160,9 +165,9 @@ spec:
                   spec:
                     query: >-
                       1 -
-                      sum(rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-($service)@kubernetes", le="1.2"}[$__range]))
+                      sum(rate(traefik_service_request_duration_seconds_bucket{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$", le="1.2"}[$__range]))
                       /
-                      sum(rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-($service)@kubernetes", le="+Inf"}[$__range]))
+                      sum(rate(traefik_service_request_duration_seconds_bucket{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$", le="+Inf"}[$__range]))
                     seriesNameFormat: "> 1.2s"
 
       # --- Rate ---
@@ -200,7 +205,7 @@ spec:
                   spec:
                     query: >-
                       label_replace(
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[5m])),
+                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$"}[$__rate_interval])),
                         "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
@@ -237,7 +242,7 @@ spec:
                   spec:
                     query: >-
                       label_replace(
-                        sum by (exported_service) (rate(traefik_service_responses_bytes_total{exported_service=~"journal-prod-($service)@kubernetes"}[5m])),
+                        sum by (exported_service) (rate(traefik_service_responses_bytes_total{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$"}[$__rate_interval])),
                         "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
@@ -277,11 +282,11 @@ spec:
                   spec:
                     query: >-
                       label_replace(
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"5.."}[5m]))
+                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$", code=~"5.."}[$__rate_interval]))
                         /
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[5m]))
+                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$"}[$__rate_interval]))
                         and on (exported_service)
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[1h])) >= $min_rate,
+                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$"}[$__rate_interval])) >= $min_rate,
                         "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
@@ -316,7 +321,7 @@ spec:
                   kind: PrometheusTimeSeriesQuery
                   spec:
                     query: >-
-                      sum by (code) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"[45].."}[5m])) > 0
+                      sum by (code) (rate(traefik_service_requests_total{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$", code=~"[45].."}[$__rate_interval])) > 0
                     seriesNameFormat: "{{code}}"
 
       # --- Duration ---
@@ -357,11 +362,11 @@ spec:
                     query: >-
                       label_replace(
                         1 -
-                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-($service)@kubernetes", le="0.3"}[5m]))
+                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$", le="0.3"}[$__rate_interval]))
                         /
-                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-($service)@kubernetes", le="+Inf"}[5m]))
+                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$", le="+Inf"}[$__rate_interval]))
                         and on (exported_service)
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[1h])) >= $min_rate,
+                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$"}[$__rate_interval])) >= $min_rate,
                         "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
@@ -400,20 +405,21 @@ spec:
                     query: >-
                       label_replace(
                         1 -
-                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-($service)@kubernetes", le="1.2"}[5m]))
+                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$", le="1.2"}[$__rate_interval]))
                         /
-                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-($service)@kubernetes", le="+Inf"}[5m]))
+                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$", le="+Inf"}[$__rate_interval]))
                         and on (exported_service)
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[1h])) >= $min_rate,
+                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"^journal-prod-(?:journal-)?($service)(?:-web|-prod-public)?-[0-9]+@kubernetes$"}[$__rate_interval])) >= $min_rate,
                         "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
 
       # --- Saturation ---
       # Container metrics from the journal--prod namespace, summed over all containers of each
-      # Deployment (or of each pod, for the "by pod" panels). label_replace turns k8s_deployment_name into the same short "service" label as
-      # the Traefik panels (the api-gateway Deployment is "dataplane-api-gateway-<hash>-<hash>"),
-      # and "and on (service)" keeps only the services selected by the "service" variable.
+      # Deployment (or of each pod, for the "by pod" panels). The k8s_deployment_name matcher keeps
+      # only the services selected by the "service" variable (the api-gateway Deployment is
+      # "dataplane-api-gateway-<hash>-<hash>"), and label_replace turns it into the same short
+      # "service" label as the Traefik panels.
       # Ratios are against requests rather than limits, as only some containers set a memory limit.
       saturation-cpu-by-service:
         kind: Panel
@@ -450,13 +456,8 @@ spec:
                   spec:
                     query: >-
                       label_replace(
-                        sum by (k8s_deployment_name) ({otel_metric_name="container.cpu.usage", k8s_namespace_name="journal--prod"}),
+                        sum by (k8s_deployment_name) ({otel_metric_name="container.cpu.usage", k8s_namespace_name="journal--prod", k8s_deployment_name=~"^(?:dataplane-)?(?:journal-)?($service)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"}),
                         "service", "$1", "k8s_deployment_name", "^(?:dataplane-)?(?:journal-)?(.+?)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"
-                      )
-                      and on (service)
-                      label_replace(
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[5m])),
-                        "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
       saturation-cpu-request-ratio-by-service:
@@ -496,15 +497,10 @@ spec:
                   spec:
                     query: >-
                       label_replace(
-                        sum by (k8s_deployment_name) ({otel_metric_name="container.cpu.usage", k8s_namespace_name="journal--prod"})
+                        sum by (k8s_deployment_name) ({otel_metric_name="container.cpu.usage", k8s_namespace_name="journal--prod", k8s_deployment_name=~"^(?:dataplane-)?(?:journal-)?($service)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"})
                         /
-                        sum by (k8s_deployment_name) ({otel_metric_name="k8s.container.cpu_request", k8s_namespace_name="journal--prod"}),
+                        sum by (k8s_deployment_name) ({otel_metric_name="k8s.container.cpu_request", k8s_namespace_name="journal--prod", k8s_deployment_name=~"^(?:dataplane-)?(?:journal-)?($service)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"}),
                         "service", "$1", "k8s_deployment_name", "^(?:dataplane-)?(?:journal-)?(.+?)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"
-                      )
-                      and on (service)
-                      label_replace(
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[5m])),
-                        "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
       saturation-memory-by-service:
@@ -541,13 +537,8 @@ spec:
                   spec:
                     query: >-
                       label_replace(
-                        sum by (k8s_deployment_name) ({otel_metric_name="container.memory.working_set", k8s_namespace_name="journal--prod"}),
+                        sum by (k8s_deployment_name) ({otel_metric_name="container.memory.working_set", k8s_namespace_name="journal--prod", k8s_deployment_name=~"^(?:dataplane-)?(?:journal-)?($service)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"}),
                         "service", "$1", "k8s_deployment_name", "^(?:dataplane-)?(?:journal-)?(.+?)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"
-                      )
-                      and on (service)
-                      label_replace(
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[5m])),
-                        "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
       saturation-memory-request-ratio-by-service:
@@ -587,15 +578,10 @@ spec:
                   spec:
                     query: >-
                       label_replace(
-                        sum by (k8s_deployment_name) ({otel_metric_name="container.memory.working_set", k8s_namespace_name="journal--prod"})
+                        sum by (k8s_deployment_name) ({otel_metric_name="container.memory.working_set", k8s_namespace_name="journal--prod", k8s_deployment_name=~"^(?:dataplane-)?(?:journal-)?($service)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"})
                         /
-                        sum by (k8s_deployment_name) ({otel_metric_name="k8s.container.memory_request", k8s_namespace_name="journal--prod"}),
+                        sum by (k8s_deployment_name) ({otel_metric_name="k8s.container.memory_request", k8s_namespace_name="journal--prod", k8s_deployment_name=~"^(?:dataplane-)?(?:journal-)?($service)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"}),
                         "service", "$1", "k8s_deployment_name", "^(?:dataplane-)?(?:journal-)?(.+?)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"
-                      )
-                      and on (service)
-                      label_replace(
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[5m])),
-                        "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
       saturation-cpu-by-pod:
@@ -633,13 +619,8 @@ spec:
                   spec:
                     query: >-
                       label_replace(
-                        sum by (k8s_deployment_name, k8s_pod_name) ({otel_metric_name="container.cpu.usage", k8s_namespace_name="journal--prod"}),
+                        sum by (k8s_deployment_name, k8s_pod_name) ({otel_metric_name="container.cpu.usage", k8s_namespace_name="journal--prod", k8s_deployment_name=~"^(?:dataplane-)?(?:journal-)?($service)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"}),
                         "service", "$1", "k8s_deployment_name", "^(?:dataplane-)?(?:journal-)?(.+?)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"
-                      )
-                      and on (service)
-                      label_replace(
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[5m])),
-                        "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{k8s_pod_name}}"
       saturation-memory-by-pod:
@@ -676,13 +657,8 @@ spec:
                   spec:
                     query: >-
                       label_replace(
-                        sum by (k8s_deployment_name, k8s_pod_name) ({otel_metric_name="container.memory.working_set", k8s_namespace_name="journal--prod"}),
+                        sum by (k8s_deployment_name, k8s_pod_name) ({otel_metric_name="container.memory.working_set", k8s_namespace_name="journal--prod", k8s_deployment_name=~"^(?:dataplane-)?(?:journal-)?($service)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"}),
                         "service", "$1", "k8s_deployment_name", "^(?:dataplane-)?(?:journal-)?(.+?)(?:-prod-public)?(?:-[a-z0-9]{5}-[a-z0-9]{5})?$"
-                      )
-                      and on (service)
-                      label_replace(
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[5m])),
-                        "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{k8s_pod_name}}"
     layouts:
