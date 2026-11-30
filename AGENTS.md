@@ -304,7 +304,6 @@ Instead, follow the team deployment repo model described in "Add a new applicati
 | `prod/` | `epp--prod` |
 | `staging/` | `epp--staging` |
 | `biophysics-colab/` | `epp--biophysics-colab` |
-| `previews/` | `epp--previews` |
 
 Each environment is a Flux `Kustomization` referencing shared overlays in `kustomizations/apps/epp/` with environment-specific values injected via `postBuild.substitute`.
 
