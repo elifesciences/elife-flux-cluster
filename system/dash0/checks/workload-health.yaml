@@ -152,28 +152,32 @@ spec:
               keeps growing points to a leak. Repeated kills also show in ContainerRestarting.
             dash0-threshold-degraded: "1"
 
-    - name: workload-health-long-window
-      interval: 5m
-      rules:
         # --- Restarts ---
         - alert: ContainerRestarting
-          # A 6 hour window also catches containers that run a while between crashes and so
-          # never stay in CrashLoopBackOff, typically repeated OOM kills under load. A crash
-          # loop reaches the critical threshold within the first hour.
-          # A single restart is common (node issues, one-off OOM) and is not reported.
+          # Finds workload containers that restart repeatedly. The check counts restarts in
+          # the last hour across all pods of the workload, also deleted pods. Thus a failed
+          # rollout that replaces its pods gives one issue.
+          # Limitations:
+          # - Restarts more than one hour apart are not found. ContainerOomKilled shows OOM kills.
+          # - The issue stays open for one hour after the last restart.
           expr: >-
-            (
-              max by (k8s_namespace_name, k8s_pod_name, k8s_container_name, dash0_resource_id, dash0_resource_name, dash0_resource_type) (
-                max_over_time(k8s_container_restarts[6h])
+            sum by (k8s_namespace_name, k8s_deployment_name, k8s_statefulset_name, k8s_daemonset_name, k8s_job_name, k8s_container_name) (
+              max by (k8s_namespace_name, k8s_deployment_name, k8s_statefulset_name, k8s_daemonset_name, k8s_job_name, k8s_pod_name, k8s_container_name) (
+                max_over_time(k8s_container_restarts[1h])
               )
               -
-              min by (k8s_namespace_name, k8s_pod_name, k8s_container_name, dash0_resource_id, dash0_resource_name, dash0_resource_type) (
-                min_over_time(k8s_container_restarts[6h])
+              min by (k8s_namespace_name, k8s_deployment_name, k8s_statefulset_name, k8s_daemonset_name, k8s_job_name, k8s_pod_name, k8s_container_name) (
+                min_over_time(k8s_container_restarts[1h])
               )
             ) >= $__threshold
           annotations:
-            summary: "{{ $labels.k8s_namespace_name }}/{{ $labels.k8s_pod_name }} container {{ $labels.k8s_container_name }} has been restarted more than once in the last 6 hours"
+            # Only one of the workload name labels has a value. A label without a value prints "<no value>".
+            # Dash0 does not accept summary templates longer than 255 characters.
+            # Thus the summary does not show the Job name. Jobs with restarts are rare in this cluster.
+            summary: "{{ $labels.k8s_namespace_name }}/{{ with $labels.k8s_deployment_name }}{{ . }}{{ else }}{{ with $labels.k8s_statefulset_name }}{{ . }}{{ else }}{{ $labels.k8s_daemonset_name }}{{ end }}{{ end }} container {{ $labels.k8s_container_name }} is restarting"
             description: >-
-              Restarts can have a variety of reasons e.g. OOMkills, startup errors.
+              The container restarted 3 or more times in the last hour, across all pods of
+              this workload. Possible causes are OOM kills, failed probes and startup errors.
+              The check clears one hour after the last restart.
             dash0-threshold-degraded: "3"
             dash0-threshold-critical: "6"
