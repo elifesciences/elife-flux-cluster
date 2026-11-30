@@ -33,8 +33,10 @@ spec:
             hidden: false
           allowAllValue: false
           allowMultiple: false
+          # Dash0 matches defaultValues against an option's value, not its id or label;
+          # keep this in sync with the "All" option below.
           defaultValues:
-            - All
+            - "api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000"
           sort: none
           plugin:
             kind: StaticListVariable
