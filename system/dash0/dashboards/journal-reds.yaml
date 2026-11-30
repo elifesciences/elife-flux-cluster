@@ -204,11 +204,12 @@ spec:
                         "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
-      rate-by-status-class:
+      outgoing-bytes:
         kind: Panel
         spec:
           display:
-            name: Responses by status class
+            name: Outgoing bytes
+            description: Bytes/s returned by each Journal service through Traefik.
           plugin:
             kind: TimeSeriesChart
             spec:
@@ -225,8 +226,9 @@ spec:
                 show: true
                 min: 0
                 format:
-                  unit: /s
+                  unit: bytes/s
                   decimalPlaces: 2
+                  shortValues: true
           queries:
             - kind: TimeSeriesQuery
               spec:
@@ -234,40 +236,11 @@ spec:
                   kind: PrometheusTimeSeriesQuery
                   spec:
                     query: >-
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"1.."}[5m]))
-                    seriesNameFormat: "1xx"
-            - kind: TimeSeriesQuery
-              spec:
-                plugin:
-                  kind: PrometheusTimeSeriesQuery
-                  spec:
-                    query: >-
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"2.."}[5m]))
-                    seriesNameFormat: "2xx"
-            - kind: TimeSeriesQuery
-              spec:
-                plugin:
-                  kind: PrometheusTimeSeriesQuery
-                  spec:
-                    query: >-
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"3.."}[5m]))
-                    seriesNameFormat: "3xx"
-            - kind: TimeSeriesQuery
-              spec:
-                plugin:
-                  kind: PrometheusTimeSeriesQuery
-                  spec:
-                    query: >-
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"4.."}[5m]))
-                    seriesNameFormat: "4xx"
-            - kind: TimeSeriesQuery
-              spec:
-                plugin:
-                  kind: PrometheusTimeSeriesQuery
-                  spec:
-                    query: >-
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"5.."}[5m]))
-                    seriesNameFormat: "5xx"
+                      label_replace(
+                        sum by (exported_service) (rate(traefik_service_responses_bytes_total{exported_service=~"journal-prod-($service)@kubernetes"}[5m])),
+                        "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
+                      )
+                    seriesNameFormat: "{{service}}"
 
       # --- Errors ---
       errors-ratio-by-service:
@@ -731,7 +704,7 @@ spec:
               open: true
           items:
             - {x: 0, y: 0, width: 12, height: 8, content: {$ref: "#/spec/panels/rate-by-service"}}
-            - {x: 12, y: 0, width: 12, height: 8, content: {$ref: "#/spec/panels/rate-by-status-class"}}
+            - {x: 12, y: 0, width: 12, height: 8, content: {$ref: "#/spec/panels/outgoing-bytes"}}
       - kind: Grid
         spec:
           display:
