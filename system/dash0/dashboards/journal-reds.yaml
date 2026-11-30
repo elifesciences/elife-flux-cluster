@@ -6,6 +6,9 @@
 # namespace, the "journal-" prefix, the "-web"/"-prod-public" suffix and the port to give a
 # short "service" label for the legend.
 #
+# The "service" variable narrows the dashboard to one of the four services; its value is the
+# middle part of exported_service (or an alternation of all four for "All").
+#
 # Per-service ratio panels only show services averaging at least "min_rate" req/s in the
 # last hour (default 0.01; downloads only gets ~0.07 req/s). Below that a single request
 # moves the ratio by several percent, which is just noise.
@@ -22,6 +25,38 @@ spec:
         app, downloads), measured at the Traefik ingress.
     duration: 6h
     variables:
+      - kind: ListVariable
+        spec:
+          name: service
+          display:
+            name: Service
+            hidden: false
+          allowAllValue: false
+          allowMultiple: false
+          defaultValues:
+            - all
+          sort: none
+          plugin:
+            kind: StaticListVariable
+            spec:
+              values:
+                # value is spliced into the regex matcher
+                # exported_service=~"journal-prod-($service)@kubernetes"
+                - id: all
+                  label: All
+                  value: "api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000"
+                - id: api-gateway
+                  label: api-gateway
+                  value: api-gateway-web-80
+                - id: cantaloupe
+                  label: cantaloupe
+                  value: cantaloupe-8080
+                - id: app
+                  label: app
+                  value: journal-app-prod-public-80
+                - id: downloads
+                  label: downloads
+                  value: journal-downloads-web-3000
       - kind: ListVariable
         spec:
           name: min_rate
@@ -59,7 +94,7 @@ spec:
         spec:
           display:
             name: Request rate
-            description: Mean requests per second across the Journal services in the selected time range.
+            description: Mean requests per second across the selected Journal services in the selected time range.
           plugin:
             kind: StatChart
             spec:
@@ -74,7 +109,7 @@ spec:
                   kind: PrometheusTimeSeriesQuery
                   spec:
                     query: >-
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes"}[$__range]))
+                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[$__range]))
                     seriesNameFormat: Requests
       overview-errors:
         kind: Panel
@@ -96,9 +131,9 @@ spec:
                   kind: PrometheusTimeSeriesQuery
                   spec:
                     query: >-
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes", code=~"5.."}[$__range]))
+                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"5.."}[$__range]))
                       /
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes"}[$__range]))
+                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[$__range]))
                     seriesNameFormat: 5xx
       overview-slow:
         kind: Panel
@@ -123,9 +158,9 @@ spec:
                   spec:
                     query: >-
                       1 -
-                      sum(rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes", le="1.2"}[$__range]))
+                      sum(rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-($service)@kubernetes", le="1.2"}[$__range]))
                       /
-                      sum(rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes", le="+Inf"}[$__range]))
+                      sum(rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-($service)@kubernetes", le="+Inf"}[$__range]))
                     seriesNameFormat: "> 1.2s"
 
       # --- Rate ---
@@ -163,7 +198,7 @@ spec:
                   spec:
                     query: >-
                       label_replace(
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes"}[5m])),
+                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[5m])),
                         "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
@@ -197,7 +232,7 @@ spec:
                   kind: PrometheusTimeSeriesQuery
                   spec:
                     query: >-
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes", code=~"1.."}[5m]))
+                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"1.."}[5m]))
                     seriesNameFormat: "1xx"
             - kind: TimeSeriesQuery
               spec:
@@ -205,7 +240,7 @@ spec:
                   kind: PrometheusTimeSeriesQuery
                   spec:
                     query: >-
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes", code=~"2.."}[5m]))
+                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"2.."}[5m]))
                     seriesNameFormat: "2xx"
             - kind: TimeSeriesQuery
               spec:
@@ -213,7 +248,7 @@ spec:
                   kind: PrometheusTimeSeriesQuery
                   spec:
                     query: >-
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes", code=~"3.."}[5m]))
+                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"3.."}[5m]))
                     seriesNameFormat: "3xx"
             - kind: TimeSeriesQuery
               spec:
@@ -221,7 +256,7 @@ spec:
                   kind: PrometheusTimeSeriesQuery
                   spec:
                     query: >-
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes", code=~"4.."}[5m]))
+                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"4.."}[5m]))
                     seriesNameFormat: "4xx"
             - kind: TimeSeriesQuery
               spec:
@@ -229,7 +264,7 @@ spec:
                   kind: PrometheusTimeSeriesQuery
                   spec:
                     query: >-
-                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes", code=~"5.."}[5m]))
+                      sum(rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"5.."}[5m]))
                     seriesNameFormat: "5xx"
 
       # --- Errors ---
@@ -267,11 +302,11 @@ spec:
                   spec:
                     query: >-
                       label_replace(
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes", code=~"5.."}[5m]))
+                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"5.."}[5m]))
                         /
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes"}[5m]))
+                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[5m]))
                         and on (exported_service)
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes"}[1h])) >= $min_rate,
+                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[1h])) >= $min_rate,
                         "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
@@ -306,7 +341,7 @@ spec:
                   kind: PrometheusTimeSeriesQuery
                   spec:
                     query: >-
-                      sum by (code) (rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes", code=~"[45].."}[5m])) > 0
+                      sum by (code) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes", code=~"[45].."}[5m])) > 0
                     seriesNameFormat: "{{code}}"
 
       # --- Duration ---
@@ -347,11 +382,11 @@ spec:
                     query: >-
                       label_replace(
                         1 -
-                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes", le="0.3"}[5m]))
+                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-($service)@kubernetes", le="0.3"}[5m]))
                         /
-                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes", le="+Inf"}[5m]))
+                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-($service)@kubernetes", le="+Inf"}[5m]))
                         and on (exported_service)
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes"}[1h])) >= $min_rate,
+                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[1h])) >= $min_rate,
                         "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
@@ -390,11 +425,11 @@ spec:
                     query: >-
                       label_replace(
                         1 -
-                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes", le="1.2"}[5m]))
+                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-($service)@kubernetes", le="1.2"}[5m]))
                         /
-                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes", le="+Inf"}[5m]))
+                        sum by (exported_service) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"journal-prod-($service)@kubernetes", le="+Inf"}[5m]))
                         and on (exported_service)
-                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-(api-gateway-web-80|cantaloupe-8080|journal-app-prod-public-80|journal-downloads-web-3000)@kubernetes"}[1h])) >= $min_rate,
+                        sum by (exported_service) (rate(traefik_service_requests_total{exported_service=~"journal-prod-($service)@kubernetes"}[1h])) >= $min_rate,
                         "service", "$1", "exported_service", "^journal-prod-(?:journal-)?(.+?)(?:-web|-prod-public)?-[0-9]+@kubernetes$"
                       )
                     seriesNameFormat: "{{service}}"
