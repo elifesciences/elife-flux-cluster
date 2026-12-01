@@ -20,6 +20,7 @@ spec:
   timeout: 30m
   values:
     role: Agent
+    podPriorityClassName: system-node-critical
     podMonitor:
       enabled: true
     resources:
