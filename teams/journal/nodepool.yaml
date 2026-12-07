@@ -84,7 +84,7 @@ spec:
           operator: In
           values: ["amd64", "arm64"]
   limits:
-    cpu: 22
+    cpu: 23
   weight: 50
   disruption:
     consolidateAfter: "10m"
