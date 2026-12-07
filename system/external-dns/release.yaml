@@ -27,6 +27,7 @@ spec:
     - service
     - ingress
     - gateway-httproute
+    - crd
     triggerLoopOnEvent: false
 
     # Configuration for Route53 DNS.
