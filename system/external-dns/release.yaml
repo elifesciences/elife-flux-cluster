@@ -28,6 +28,11 @@ spec:
     - ingress
     - gateway-httproute
     - crd
+    managedRecordTypes:
+    - A
+    - AAAA
+    - CNAME
+    - TXT
     triggerLoopOnEvent: false
 
     # Configuration for Route53 DNS.
