@@ -16,7 +16,7 @@ jobs:
       # Seemingly something mise installs breaks post-checkout.
       # this runs a post-task after post-mise (for caching) but before post-checkout
       - name: Clean up Mise
-        uses: gacts/run-and-post-run@v1
+        uses: gacts/run-and-post-run@v2
         with:
           run: echo "Nothing"
           post: mise implode -y
