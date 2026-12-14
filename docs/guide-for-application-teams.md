@@ -8,10 +8,6 @@ Dashboards
 ==========
 
 - [Kubernetes Dashboard](https://k8s-dashboard.flux-prod.elifesciences.org)
-- [Grafana Dashboards](https://grafana.flux-prod.elifesciences.org/dashboards)
-- [Grafana Alerts](https://grafana.flux-prod.elifesciences.org/alerting/list)
-- [Alertmanager](https://alertmanager.flux-prod.elifesciences.org)
-- [VMAlert](https://vmalert.flux-prod.elifesciences.org/vmalert/groups?search=)
 - [AWS console for the `512686554592` account](https://512686554592.signin.aws.amazon.com/)
 
 The __#cluster-alerts__ slack channel receives alerts from:
@@ -128,10 +124,6 @@ Services available on the Cluster
   - Uses Middleware to affect traffic behaviour, for example working with [oauth-proxy](docs/oauth-proxy.md) to authenticate staff
 - __cert-manager with letsencrypt__ ([docs/letsencrypt](docs/letsencrypt.md))
   - obtain letsencrypt SSL certs via ingress definitions
-- __VictoriaMetrics Operator__ ([docs/monitoring-alerting](docs/monitoring-alerting.md))
-  - Can be used to export metrics from your application and alert or report on them via Grafana. 
-- __Grafana__
-  - Used to query and visualise metrics and log data in VictoriaMetrics and VictoriaLogs storage. 
 - __ExternalSecrets Operator__
   - pulls in secrets from storage easily accessible to the application teams
 - __SealedSecrets__ ([docs/sealed-secrets.md](docs/sealed-secrets.md))

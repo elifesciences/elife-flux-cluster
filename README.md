@@ -18,18 +18,6 @@ Users can configure `kubectl` for this cluster with:
 
         aws eks update-kubeconfig --name kubernetes-aws--flux-prod
 
-Dashboards
-==========
-
-- [Kubernetes Dashboard](https://k8s-dashboard.flux-prod.elifesciences.org)
-- [Grafana Dashboards](https://grafana.flux-prod.elifesciences.org/dashboards)
-- [Alertmanager](https://alertmanager.flux-prod.elifesciences.org)
-
-The __#cluster-alerts__ slack channel receives alerts from:
-
-- Alertmanager
-- Healthchecks.io (monitors Alertmanager heartbeat)
-
 How to make a change
 ====================
 
@@ -92,13 +80,10 @@ Services available on the Cluster
   - `host` entries ending in `.elifesciences.org` will be added to our zone by ExternalDNS
 - __cert-manager with letsencrypt__ ([docs/letsencrypt](docs/letsencrypt.md))
   - obtain letsencrypt SSL certs via ingress definitions
-- __VictoriaMetricsOperator__ ([docs/monitoring-alerting](docs/monitoring-alerting.md))
 - __oauth2-proxy__  ([docs/oauth-proxy](docs/oauth-proxy.md))
   - limit access to elifesciences github org
 - __SealedSecrets__ ([docs/sealed-secrets.md](docs/sealed-secrets.md))
   - encrypt secrets for safe storage in this repo
-- __VictoriaLogs__
-  - Stores logs for services in cluster, is queriable from Grafana as a data source.
 - __Percona Server for MongoDB operator__
   - Used to run a MongoDB cluster, with support for automated backup, reconvery and upgrades.
   - Deployed in "cluster-wide" mode. Each namespace can deploy it's own cluster of pods from the central operator.

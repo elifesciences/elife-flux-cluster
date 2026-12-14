@@ -91,18 +91,6 @@ spec:
             type: kwok
   - target:
       kind: HelmRelease
-      name: mimir
-    patch: |
-      apiVersion: helm.toolkit.fluxcd.io/v2
-      kind: HelmRelease
-      metadata:
-        name: mimir
-        namespace: grafana
-      spec:
-        install:
-          disableWait: true
-  - target:
-      kind: HelmRelease
       name: opensearch-operator
     patch: |-
       apiVersion: helm.toolkit.fluxcd.io/v2
