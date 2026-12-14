@@ -32,7 +32,6 @@
 2m helmrelease ready traefik traefik
 2m helmrelease ready vector vector
 
-2m kustomizations.kustomize.toolkit.fluxcd.io ready monitoring monitoring-flux
 2m kustomizations.kustomize.toolkit.fluxcd.io ready kubernetes-event-exporter kubernetes-event-exporter
 
 # Test all deployments

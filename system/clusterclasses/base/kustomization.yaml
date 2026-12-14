@@ -14,7 +14,6 @@ resources:
 - ../../kube-web-view
 - ../../kubernetes-event-exporter
 - ../../metrics-server
-- ../../monitoring
 - ../../namespace-editors-role
 - ../../reloader
 - ../../temporal

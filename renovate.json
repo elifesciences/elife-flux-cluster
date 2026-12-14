@@ -7,7 +7,7 @@
   "timezone": "Europe/London",
   "kubernetes": {
     "fileMatch": [
-      "^system/monitoring/kube-web-view/deployment\\.yaml$",
+      "^system/kube-web-view/deployment\\.yaml$",
       "^system/dash0/kube-state-metrics/deployment\\.yaml$",
       "kustomizations/.+\\.yaml$"
     ]

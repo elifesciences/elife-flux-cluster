@@ -58,7 +58,6 @@ spec:
       kind: HelmRelease
       metadata:
         name: metrics-server
-        namespace: monitoring
       spec:
         values:
           args:
