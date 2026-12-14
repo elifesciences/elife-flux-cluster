@@ -222,33 +222,6 @@ Hostnames ending in `.elifesciences.org` are automatically registered in DNS by 
 
 Traefik Middlewares for common patterns live in `system/traefik/`. Reference them as `{namespace}-{name}@kubernetescrd`.
 
-### Add a monitoring alert
-
-Alerting rules live in `system/monitoring/`. VictoriaMetrics evaluates them and routes alerts via Alertmanager.
-
-1. Add or edit a `VMRule` resource under `system/monitoring/`:
-   ```yaml
-   apiVersion: operator.victoriametrics.com/v1beta1
-   kind: VMRule
-   metadata:
-     name: my-service-alerts
-     namespace: monitoring
-   spec:
-     groups:
-       - name: my-service
-         rules:
-           - alert: MyServiceDown
-             expr: up{job="my-service"} == 0
-             for: 5m
-             labels:
-               severity: critical
-               namespace: myteam--prod
-             annotations:
-               summary: "my-service is down"
-   ```
-2. Alert routing (which Slack channel receives it) is configured in `system/victoriametrics/` — the `VMAlertmanagerConfig` resources define routes matching on labels like `namespace` or `exported_namespace`.
-3. Dashboards are managed as ConfigMaps with the label `grafana_dashboard: "1"` — see existing examples in `system/grafana/`.
-
 ### Manage secrets
 
 **Preferred: ExternalSecrets** (pulls from AWS Secrets Manager):

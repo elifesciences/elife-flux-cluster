@@ -4,14 +4,3 @@ namespace: monitoring
 resources:
 - podmonitor.yaml
 - flux-alert-rules.yaml
-configMapGenerator:
-- name: flux-grafana-dashboards
-  files:
-  - dashboards/control-plane.json
-  - dashboards/cluster.json
-  - dashboards/logs.json
-  options:
-    labels:
-      grafana_dashboard: "1"
-      app.kubernetes.io/part-of: flux
-      app.kubernetes.io/component: monitoring
