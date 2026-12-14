@@ -6,4 +6,3 @@ resources:
 - source.yaml
 - release.yaml
 - datasource.yaml
-- vmalert.yaml
