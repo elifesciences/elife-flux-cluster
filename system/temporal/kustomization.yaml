@@ -6,4 +6,3 @@ resources:
   - database.yaml
   - database-serviceaccount.yaml
   - temporal-kustomization.yaml
-  - alerts.yaml

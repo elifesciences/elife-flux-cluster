@@ -55,6 +55,32 @@ spec:
               or a certificate referencing a missing issuer.
             dash0-threshold-degraded: "1"
 
+        - alert: LongLivedCertificateReissued
+          # Short-lived certificates (Let's Encrypt, operator leaf certificates) last 90 days and
+          # renew all the time. Anything with more than 180 days to expiry is long-lived, in
+          # practice an operator CA (PSMDB, PXC); cert-manager metrics have no isCA label, so
+          # lifetime is the selector. A reissue moves the expiry within the window.
+          # The subquery is needed because a range cannot be applied to `> 0` directly.
+          # Replaces NewCertificateAuthorityIssued, see elifesciences/issues#9457.
+          expr: >-
+            label_replace(
+              (
+                (
+                  max by (exported_namespace, name) (max_over_time((certmanager_certificate_expiration_timestamp_seconds > 0)[7d:15m]))
+                  - min by (exported_namespace, name) (min_over_time((certmanager_certificate_expiration_timestamp_seconds > 0)[7d:15m]))
+                ) / 86400 > $__threshold
+              )
+              and on (exported_namespace, name)
+              (max by (exported_namespace, name) (certmanager_certificate_expiration_timestamp_seconds) - time() > 180 * 86400),
+              "k8s_namespace_name", "$1", "exported_namespace", "(.*)"
+            )
+          annotations:
+            summary: Long-lived certificate {{ $labels.exported_namespace }}/{{ $labels.name }} was reissued in the last 7 days
+            description: >-
+              Usually an operator CA. Clients and replicas that still trust the old CA may fail
+              TLS. Check the reissue was expected and that the operator rolled the cluster.
+            dash0-threshold-degraded: "1"
+
         - alert: CertManagerHittingRateLimits
           # The ACME server answers 429 once an account or domain exceeds a rate limit (e.g.
           # Let's Encrypt's certificates per domain per week, or failed validations per hour).
