@@ -41,7 +41,7 @@ spec:
     vmsingle:
       enabled: false
     vmcluster:
-      enabled: true
+      enabled: false
       spec:
         retentionPeriod: "3" # months
         vmstorage:
@@ -106,6 +106,7 @@ spec:
               hosts:
                 - victoriametrics.${cluster_domain}
     vmagent:
+      enabled: false
       spec:
         externalLabels:
           cluster: ${cluster_name}
@@ -130,6 +131,7 @@ spec:
             hosts:
               - vmagent.${cluster_domain}
     vmalert:
+      enabled: false
       spec:
         extraArgs:
           'external.url': https://vmalert.${cluster_domain}
@@ -174,6 +176,7 @@ spec:
         hosts:
         - grafana.${cluster_domain}
     alertmanager:
+      enabled: false
       spec:
         externalURL: https://alertmanager.${cluster_domain}
         resources:
@@ -194,6 +197,7 @@ spec:
             hosts:
               - alertmanager.${cluster_domain}
     defaultRules:
+      enabled: false
       rules:
         KubeMemoryOvercommit:
           create: false
@@ -217,7 +221,7 @@ spec:
       enabled: false # too memory intensive
     victoria-metrics-operator:
       operator:
-        disable_prometheus_converter: false
+        disable_prometheus_converter: true
       resources:
         requests:
           cpu: 20m
