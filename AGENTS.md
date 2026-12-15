@@ -7,7 +7,7 @@ This repository manages the eLife production Kubernetes cluster (`kubernetes-aws
 ```
 clusters/          Flux Kustomization definitions (what Flux watches and in what order)
 crds/              Custom Resource Definitions (installed first, operators depend on these)
-system/            Cluster-wide infrastructure services (traefik, cert-manager, monitoring, databases, etc.)
+system/            Cluster-wide infrastructure services (traefik, cert-manager, dash0, databases, etc.)
 nodes/             Karpenter NodePools and EKS ClusterClass definitions
 policies/          Kyverno policies and topology spread constraints
 deployments/       Application deployments, namespaced per environment (epp/prod, epp/staging, etc.)
@@ -50,26 +50,7 @@ Append `elifesciences/issues#NNNN` when there is a related issue.
 
 ### Adjust resource requests on a system service
 
-Resource requests are tuned after observing actual usage in Grafana/VictoriaMetrics.
-
-1. Open `system/{service}/release.yaml` (for Helm-managed services) or the Deployment manifest.
-2. Edit the `resources.requests` (and optionally `limits`) under the relevant Helm values key or container spec.
-3. Validate and commit:
-   ```
-   deploy(victoriametrics): Adjust resource requests after observation
-   ```
-
-Example — editing a HelmRelease values block:
-```yaml
-# system/victoriametrics/release.yaml
-spec:
-  values:
-    vmstorage:
-      resources:
-        requests:
-          cpu: 500m
-          memory: 4Gi
-```
+Use ro-access to dash0 cli to retrieve CPU/Memory metrics for rightsizing.
 
 ### Add a new cluster-wide infrastructure service
 
@@ -142,49 +123,6 @@ See `docs/new-application-team.md` for the complete checklist. Summary:
    ```
 
 Look at `teams/sciety/` as the canonical reference implementation.
-
-### Configure KEDA autoscaling for a deployment
-
-KEDA scales pods based on metrics. Two main patterns:
-
-**HTTPScaledObject** (scale on HTTP request rate, down to zero):
-```yaml
-apiVersion: http.keda.sh/v1alpha1
-kind: HTTPScaledObject
-metadata:
-  name: my-service
-  namespace: myteam--prod
-spec:
-  hosts:
-    - my-service.flux-prod.elifesciences.org
-  scaleTargetRef:
-    name: my-service
-  replicas:
-    min: 0
-    max: 10
-```
-
-**ScaledObject** (scale on VictoriaMetrics query):
-```yaml
-apiVersion: keda.sh/v1alpha1
-kind: ScaledObject
-metadata:
-  name: my-worker
-  namespace: myteam--prod
-spec:
-  scaleTargetRef:
-    name: my-worker
-  minReplicaCount: 0
-  maxReplicaCount: 20
-  triggers:
-    - type: prometheus
-      metadata:
-        serverAddress: http://vmselect-victoria-metrics.monitoring:8481/select/0/prometheus
-        query: sum(queue_depth{namespace="myteam--prod"})
-        threshold: "5"
-```
-
-When a `ScaledObject` controls replicas, **do not set `spec.replicas`** on the Deployment — remove it or KEDA will fight with it.
 
 ### Add or modify a Traefik ingress
 
@@ -298,24 +236,6 @@ kubectl get imagepolicies,imageupdateautomations -n epp--prod
 
 ---
 
-## Debugging
-
-| What | Where |
-|------|-------|
-| Flux reconciliation status | [GitOps dashboard](https://gitops-dashboard--flux-prod.elifesciences.org/) |
-| Pod logs, events | [Kubernetes dashboard](https://k8s-dashboard.flux-prod.elifesciences.org) |
-| Metrics & dashboards | [Grafana](https://grafana.flux-prod.elifesciences.org/dashboards) |
-| Active alerts | [Alertmanager](https://alertmanager.flux-prod.elifesciences.org) / [VMAlert](https://vmalert.flux-prod.elifesciences.org/vmalert/groups) |
-| Slack | `#cluster-alerts` |
-
-Force a full Flux reconciliation: `make reconcile`
-
-Watch node pool state: `make watch-nodes`
-
-Get cluster kubeconfig: `aws eks update-kubeconfig --name kubernetes-aws--flux-prod`
-
----
-
 ## Key Conventions
 
 - **Never use `latest` image tags** — always pin to a specific version or digest.
@@ -323,4 +243,4 @@ Get cluster kubeconfig: `aws eks update-kubeconfig --name kubernetes-aws--flux-p
 - **All versions are tracked by Renovatebot** — when adding a new HelmRelease or image, add a corresponding entry to `renovate.json` so updates are automated.
 - **Validate before pushing**: `make validate` runs kustomize build + kubeconform against all overlays.
 - **CRDs must be updated before the operator** — commit CRD changes to `crds/` first if the operator upgrade requires it.
-- **Resource requests are required** — Kyverno policies enforce that all pods have resource requests set. Set them based on observed usage from Grafana.
+- **Resource requests are desirable** — Use dash0 cli to inform values for services that have been running for a while.

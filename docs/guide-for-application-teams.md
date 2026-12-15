@@ -7,13 +7,9 @@ Use one of these git repo to control the cluster state (no `kubectl` or `helm` c
 Dashboards
 ==========
 
+- [dash0](https://app.dash0.com/dashboards)
 - [Kubernetes Dashboard](https://k8s-dashboard.flux-prod.elifesciences.org)
 - [AWS console for the `512686554592` account](https://512686554592.signin.aws.amazon.com/)
-
-The __#cluster-alerts__ slack channel receives alerts from:
-
-- Alertmanager
-- Healthchecks.io (monitors Alertmanager heartbeat)
 
 Troubleshooting
 ===============
@@ -146,7 +142,7 @@ Services available on the Cluster
 - __Temporal__
   - Can be used alongside client SDKs to create durable workflows. See Temporal documentation.
 - __KEDA__ and __KEDA HTTP Add on__
-  - Scale deployments based on metrics. Can be used to monitor metrics in VictoriaMetrics.
+  - Scale deployments based on metrics.
   - Using the HTTP addon and `HTTPScaledObject`, you can scale deployments based on number of incoming requests (even down to zero).
 - __ACK - AWS controllers for Kubernetes__
   - Used to provision AWS infrastructure using Kubernetes objects
