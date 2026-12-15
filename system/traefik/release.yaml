@@ -129,18 +129,6 @@ spec:
         serviceMonitor:
           enabled: true
           interval: 60s
-        prometheusRule:
-          enabled: true
-          rules:
-            - alert: TraefikDown
-              expr: up{job="traefik"} == 0
-              for: 5m
-              labels:
-                context: traefik
-                severity: warning
-              annotations:
-                summary: "Traefik Down"
-                description: "{{ $labels.pod }} on {{ $labels.nodename }} is down"
     experimental:
       plugins:
         inlineResponse:
