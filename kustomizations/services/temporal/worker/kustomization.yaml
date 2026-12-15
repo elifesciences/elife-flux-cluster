@@ -4,7 +4,6 @@ namespace: temporal
 resources:
 - deployment.yaml
 - service.yaml
-- podmonitor.yaml
 labels:
 - includeSelectors: true
   pairs:

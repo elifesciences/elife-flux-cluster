@@ -22,7 +22,7 @@ spec:
     role: Agent
     podPriorityClassName: system-node-critical
     podMonitor:
-      enabled: true
+      enabled: false
     resources:
       requests:
         cpu: 10m

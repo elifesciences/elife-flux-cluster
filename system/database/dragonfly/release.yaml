@@ -19,7 +19,7 @@ spec:
     crds: CreateReplace
   values:
     serviceMonitor:
-      enabled: true
+      enabled: false
     manager:
       extraArgs:
       - --metrics-bind-address=0.0.0.0:8080
