@@ -104,7 +104,6 @@ spec:
             # which also stops the collector scraping those pods in the first place.
             #
             # --- Entire families not used in any alert ---
-            - 'IsMatch(name, "^mongodb_")'       # mongo metrics
             # Go runtime and controller internals of every scraped target (flux, cert-manager, ...)
             - 'IsMatch(name, "^(go|process|controller_runtime|workqueue|rest_client|opentelemetry_allocator)_")'
             # Flux controller internals; gotk_resource_info comes from system/dash0/kube-state-metrics
