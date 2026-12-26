@@ -2,7 +2,7 @@
 "github:awslabs/eks-node-viewer" = { version = "0.7.4", bin = "eks-node-viewer" }
 "github:kubecolor/kubecolor" = "0.9.0"
 kubectl = "prefix:1.35"
-flux2 = "2.8.8"
+flux2 = "2.10.2"
 stern = "1.35.0"
 kubie = "0.28.1"
 kind = "0.33.0"
